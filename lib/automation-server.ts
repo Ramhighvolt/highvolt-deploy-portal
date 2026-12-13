@@ -1,5 +1,6 @@
 import "server-only";
 import { unzipSync } from "fflate";
+import { readXlsxSheets } from "@/lib/xlsx-reader";
 import { createGitHubClient } from "@/lib/github-client";
 import {
   SUITES,
@@ -309,20 +310,11 @@ function cellToValue(value: unknown): CellValue {
 }
 
 async function readSheets(bytes: Uint8Array) {
-  const { default: ExcelJS } = await import("exceljs");
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
-  return wb.worksheets.map((ws) => {
-    const rows: CellValue[][] = [];
-    // Iterate every row number so spacer (blank) rows keep their position.
-    for (let r = 1; r <= ws.rowCount; r++) {
-      const row = ws.getRow(r);
-      const cells: CellValue[] = [];
-      for (let c = 1; c <= ws.columnCount; c++) cells.push(cellToValue(row.getCell(c).value));
-      rows.push(cells);
-    }
-    return { sheet: ws.name, rows };
-  });
+  const workbook = readXlsxSheets(unzipSync(bytes));
+  return workbook.map(({ sheet, rows }) => ({
+    sheet,
+    rows: rows.map((row) => row.map((value) => cellToValue(value))),
+  }));
 }
 
 export async function xlsxPreview(bytes: Uint8Array): Promise<SheetPreview[]> {
