@@ -10,6 +10,7 @@ export type AppSection =
   | "automation"
   | "bookings"
   | "partners"
+  | "enquiries"
   | "settings";
 
 export const SECTION_TITLES: Record<AppSection, string> = {
@@ -24,6 +25,7 @@ export const SECTION_TITLES: Record<AppSection, string> = {
   automation: "Automation",
   bookings: "Bookings",
   partners: "Partners",
+  enquiries: "Enquiries",
   settings: "Settings",
 };
 
@@ -39,5 +41,6 @@ export const SECTION_DESCRIPTIONS: Record<AppSection, string> = {
   automation: "Run Xero reports and UI test suites live from GitHub Actions",
   bookings: "Day calendar for demo bookings. v2 switches are off.",
   partners: "Read-only Ledgerline partner accounts from /partnership/signup",
+  enquiries: "Ledgerline website enquiries and email notifications",
   settings: "Platform configuration and environment",
 };
