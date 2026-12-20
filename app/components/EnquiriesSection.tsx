@@ -12,11 +12,15 @@ type Assessment = {
   assessment_id: string; full_name: string; work_email: string; company: string; country: string; currency: string;
   enquiry_status: 'new' | 'contacted' | 'closed'; customer_email_status: string; customer_email_attempts: number;
   arup_email_status: string; arup_email_attempts: number; created_at: string; updated_at: string;
+  customer_email_last_attempt_at?: string | null; customer_email_submitted_at?: string | null;
+  arup_email_last_attempt_at?: string | null; arup_email_submitted_at?: string | null;
   monthly_invoices: string; minutes_per_invoice: string; employee_cost: string; reduction_percent: string; delay_months: string;
   annual_opportunity: string; monthly_opportunity: string; potential_roi: string; hours_returned: string;
 };
 const inputClass = "rounded-lg border border-[#2a3548] bg-[#131b29] px-3 py-2 text-sm text-[#e8ecf1] outline-none focus:border-[#3b82f6]";
 const statuses = ["new", "contacted", "closed"] as const;
+const notificationLabel = (value: string) => value === 'sent' ? 'Accepted by Graph' : value;
+const notificationTime = (value?: string | null) => value ? new Date(value).toLocaleString() : '—';
 
 export default function EnquiriesSection() {
   const [rows, setRows] = useState<Enquiry[]>([]);
@@ -139,8 +143,8 @@ export default function EnquiriesSection() {
             <td className="px-3 py-3">{Number(row.annual_opportunity || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} {row.currency}</td>
             <td className="px-3 py-3">{Number(row.monthly_opportunity || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} {row.currency}</td>
             <td className="px-3 py-3">{Number(row.potential_roi || 0).toFixed(1)}%</td>
-            <td className="px-3 py-3">{row.customer_email_status}<div className="text-xs text-[#8b9bb4]">attempts {row.customer_email_attempts}</div></td>
-            <td className="px-3 py-3">{row.arup_email_status}<div className="text-xs text-[#8b9bb4]">attempts {row.arup_email_attempts}</div></td>
+            <td className="px-3 py-3">{notificationLabel(row.customer_email_status)}<div className="text-xs text-[#8b9bb4]">attempts {row.customer_email_attempts}</div><div className="text-xs text-[#8b9bb4]">last attempt {notificationTime(row.customer_email_last_attempt_at)}</div><div className="text-xs text-[#8b9bb4]">accepted {notificationTime(row.customer_email_submitted_at)}</div></td>
+            <td className="px-3 py-3">{notificationLabel(row.arup_email_status)}<div className="text-xs text-[#8b9bb4]">attempts {row.arup_email_attempts}</div><div className="text-xs text-[#8b9bb4]">last attempt {notificationTime(row.arup_email_last_attempt_at)}</div><div className="text-xs text-[#8b9bb4]">accepted {notificationTime(row.arup_email_submitted_at)}</div></td>
             <td className="px-3 py-3">{new Date(row.created_at).toLocaleString()}</td>
             <td className="px-3 py-3"><select className={inputClass} disabled={busy === row.assessment_id} value={row.enquiry_status} onChange={(e) => void updateAssessmentStatus(row, e.target.value)}>{statuses.map((item) => <option key={item} value={item}>{item}</option>)}</select></td>
             <td className="px-3 py-3"><a className="text-xs text-[#93c5fd] hover:underline" href={`/api/enquiries/opportunity-assessments/pdf?id=${encodeURIComponent(row.assessment_id)}`}>Regenerate PDF</a><details className="mt-2"><summary className="cursor-pointer text-xs text-[#8b9bb4]">Inputs</summary><p className="mt-1 text-xs text-[#8b9bb4]">{row.monthly_invoices} invoices/month · {row.minutes_per_invoice} min/invoice · {Number(row.employee_cost || 0).toLocaleString()} {row.currency}/month · {row.reduction_percent}% reduction · {row.delay_months} month delay · {Number(row.hours_returned || 0).toFixed(1)} hours/year returned</p></details></td>
