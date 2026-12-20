@@ -8,12 +8,26 @@ type Enquiry = {
   email_status: string; email_attempts: number; created_at: string; updated_at?: string;
 };
 type Reply = { success?: boolean; rows?: Enquiry[]; summary?: Record<string, number>; error?: string };
+type Assessment = {
+  assessment_id: string; full_name: string; work_email: string; company: string; country: string; currency: string;
+  enquiry_status: 'new' | 'contacted' | 'closed'; customer_email_status: string; customer_email_attempts: number;
+  arup_email_status: string; arup_email_attempts: number; created_at: string; updated_at: string;
+  customer_email_last_attempt_at?: string | null; customer_email_submitted_at?: string | null;
+  arup_email_last_attempt_at?: string | null; arup_email_submitted_at?: string | null;
+  monthly_invoices: string; minutes_per_invoice: string; employee_cost: string; reduction_percent: string; delay_months: string;
+  annual_opportunity: string; monthly_opportunity: string; potential_roi: string; hours_returned: string;
+};
 const inputClass = "rounded-lg border border-[#2a3548] bg-[#131b29] px-3 py-2 text-sm text-[#e8ecf1] outline-none focus:border-[#3b82f6]";
 const statuses = ["new", "contacted", "closed"] as const;
+const notificationLabel = (value: string) => value === 'sent' ? 'Accepted by Graph' : value;
+const notificationTime = (value?: string | null) => value ? new Date(value).toLocaleString() : '—';
 
 export default function EnquiriesSection() {
   const [rows, setRows] = useState<Enquiry[]>([]);
   const [summary, setSummary] = useState<Record<string, number>>({});
+  const [assessments, setAssessments] = useState<Assessment[]>([]);
+  const [assessmentSummary, setAssessmentSummary] = useState<Record<string, number>>({});
+  const [assessmentError, setAssessmentError] = useState('');
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [from, setFrom] = useState("");
@@ -33,10 +47,21 @@ export default function EnquiriesSection() {
     if (from) params.set("from", from);
     if (to) params.set("to", to);
     try {
-      const res = await fetch(`/api/enquiries?${params}`, { cache: "no-store" });
+      const res = await fetch(`/api/enquiries?${params}`, { cache: 'no-store' });
       const data = await res.json() as Reply & { summary?: Record<string, number>; total?: number };
       if (!res.ok || !data.success) throw new Error(data.error || "Could not load enquiries");
       setRows(data.rows || []); setSummary(data.summary || {}); setTotal(data.total ?? (offset + (data.rows?.length || 0)));
+      try {
+        const assessmentRes = await fetch(`/api/enquiries/opportunity-assessments?${params}`, { cache: 'no-store' });
+        const assessmentData = await assessmentRes.json() as { success?: boolean; rows?: Assessment[]; summary?: Record<string, number>; error?: string };
+        if (!assessmentRes.ok || !assessmentData.success) {
+          setAssessments([]); setAssessmentSummary({}); setAssessmentError(assessmentData.error || 'Opportunity assessments are unavailable.');
+        } else {
+          setAssessments(assessmentData.rows || []); setAssessmentSummary(assessmentData.summary || {}); setAssessmentError('');
+        }
+      } catch {
+        setAssessments([]); setAssessmentSummary({}); setAssessmentError('Opportunity assessments are unavailable.');
+      }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load enquiries"); }
     finally { setLoading(false); }
   }, [offset, search, status, from, to]);
@@ -63,6 +88,16 @@ export default function EnquiriesSection() {
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Notification retry failed"); }
     finally { setBusy(""); }
+  }
+
+  async function updateAssessmentStatus(row: Assessment, enquiryStatus: string) {
+    setBusy(row.assessment_id); setError('');
+    try {
+      const res = await fetch('/api/enquiries/opportunity-assessments', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assessmentId: row.assessment_id, enquiryStatus }) });
+      if (!res.ok) throw new Error('Could not update assessment status');
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not update assessment status'); }
+    finally { setBusy(''); }
   }
 
   const exportParams = new URLSearchParams();
@@ -94,6 +129,29 @@ export default function EnquiriesSection() {
         </tr>).flatMap((node, index) => { const row = rows[index]; return [node, expanded === row?.enquiry_id ? <tr key={`${row.enquiry_id}-detail`}><td colSpan={9} className="bg-[#0d1420] px-4 py-3 text-xs text-[#8b9bb4]">Enquiry ID: {row.enquiry_id} · Website: {row.site} · Attempts: {row.email_attempts} · Updated: {row.updated_at ? new Date(row.updated_at).toLocaleString() : "—"}</td></tr> : null]; })}</tbody>
       </table>
     </div>
+    <section className="space-y-3 rounded-xl border border-[#2a3548] bg-[#111925] p-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div><h3 className="text-lg font-semibold text-[#f0f4f8]">Opportunity Calculator — Proof of Concept</h3><p className="text-sm text-[#8b9bb4]">Annual opportunity and independent customer/Arup email submission states</p></div>
+        <span className="text-xs text-[#8b9bb4]">{Number(assessmentSummary.total || 0)} requests · {Number(assessmentSummary.notificationIssues || 0)} notification issues</span>
+      </div>
+      {assessmentError && <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">{assessmentError}</p>}
+      <div className="overflow-x-auto rounded-lg border border-[#2a3548]">
+        <table className="w-full min-w-[1220px] text-left text-sm"><thead className="border-b border-[#2a3548] text-xs uppercase tracking-wide text-[#6b7d96]"><tr>{['Customer', 'Country', 'Annual opportunity', 'Monthly opportunity', 'ROI', 'Customer email', 'Arup email', 'Received', 'Status', 'Assessment'].map((head) => <th key={head} className="px-3 py-3 font-medium">{head}</th>)}</tr></thead>
+          <tbody className="divide-y divide-[#202c3d]">{loading ? <tr><td colSpan={10} className="px-3 py-6 text-[#8b9bb4]">Loading assessments…</td></tr> : assessments.length === 0 ? <tr><td colSpan={10} className="px-3 py-6 text-[#8b9bb4]">No calculator requests match these filters.</td></tr> : assessments.map((row) => <tr key={row.assessment_id} className="align-top text-[#dbe5f3]">
+            <td className="px-3 py-3"><b>{row.full_name}</b><div className="text-xs text-[#8b9bb4]">{row.company}</div><div className="text-xs text-[#8b9bb4]">{row.work_email}</div></td>
+            <td className="px-3 py-3">{row.country} · {row.currency}</td>
+            <td className="px-3 py-3">{Number(row.annual_opportunity || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} {row.currency}</td>
+            <td className="px-3 py-3">{Number(row.monthly_opportunity || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} {row.currency}</td>
+            <td className="px-3 py-3">{Number(row.potential_roi || 0).toFixed(1)}%</td>
+            <td className="px-3 py-3">{notificationLabel(row.customer_email_status)}<div className="text-xs text-[#8b9bb4]">attempts {row.customer_email_attempts}</div><div className="text-xs text-[#8b9bb4]">last attempt {notificationTime(row.customer_email_last_attempt_at)}</div><div className="text-xs text-[#8b9bb4]">accepted {notificationTime(row.customer_email_submitted_at)}</div></td>
+            <td className="px-3 py-3">{notificationLabel(row.arup_email_status)}<div className="text-xs text-[#8b9bb4]">attempts {row.arup_email_attempts}</div><div className="text-xs text-[#8b9bb4]">last attempt {notificationTime(row.arup_email_last_attempt_at)}</div><div className="text-xs text-[#8b9bb4]">accepted {notificationTime(row.arup_email_submitted_at)}</div></td>
+            <td className="px-3 py-3">{new Date(row.created_at).toLocaleString()}</td>
+            <td className="px-3 py-3"><select className={inputClass} disabled={busy === row.assessment_id} value={row.enquiry_status} onChange={(e) => void updateAssessmentStatus(row, e.target.value)}>{statuses.map((item) => <option key={item} value={item}>{item}</option>)}</select></td>
+            <td className="px-3 py-3"><a className="text-xs text-[#93c5fd] hover:underline" href={`/api/enquiries/opportunity-assessments/pdf?id=${encodeURIComponent(row.assessment_id)}`}>Regenerate PDF</a><details className="mt-2"><summary className="cursor-pointer text-xs text-[#8b9bb4]">Inputs</summary><p className="mt-1 text-xs text-[#8b9bb4]">{row.monthly_invoices} invoices/month · {row.minutes_per_invoice} min/invoice · {Number(row.employee_cost || 0).toLocaleString()} {row.currency}/month · {row.reduction_percent}% reduction · {row.delay_months} month delay · {Number(row.hours_returned || 0).toFixed(1)} hours/year returned</p></details></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </section>
     <div className="flex items-center justify-between text-sm text-[#8b9bb4]"><span>{rows.length ? `${offset + 1}–${offset + rows.length}` : 0} of {total}</span><div className="flex gap-2"><button className="rounded-lg border border-[#2a3548] px-3 py-2 disabled:opacity-40" disabled={offset === 0 || loading} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</button><button className="rounded-lg border border-[#2a3548] px-3 py-2 disabled:opacity-40" disabled={rows.length < 20 || loading} onClick={() => setOffset(offset + 20)}>Next</button></div></div>
   </section>;
 }
