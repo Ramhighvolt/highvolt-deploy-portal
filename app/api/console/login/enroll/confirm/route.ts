@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { confirmEnroll } from "@/lib/console/auth-flow";
-import { configOrNotFound, problem, readJsonBody } from "@/lib/console/handler";
+import { configOrNotFound, limitSignIn, problem, readJsonBody } from "@/lib/console/handler";
 import { decodeClaims, isOperatorRole } from "@/lib/console/jwt";
 import { setSessionCookies } from "@/lib/console/session";
 
@@ -10,6 +10,8 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const cfg = configOrNotFound();
   if (cfg instanceof NextResponse) return cfg;
+  const limited = limitSignIn(request);
+  if (limited) return limited;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
   const r = await confirmEnroll(fetch, cfg, { token: parsed.body.mfa_token, code: parsed.body.code });

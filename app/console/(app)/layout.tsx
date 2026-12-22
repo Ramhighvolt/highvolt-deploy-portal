@@ -1,10 +1,15 @@
 import Link from "next/link";
+import { canReadAudit } from "@/lib/console/jwt";
 import { requireOperatorPage } from "@/lib/console/page-session";
 import ConsoleSignOut from "./ConsoleSignOut";
 
 export const dynamic = "force-dynamic";
 
-const NAV = [{ href: "/console/clients", label: "Clients" }];
+const NAV = [
+  { href: "/console/clients", label: "Clients", audit: false },
+  { href: "/console/audit", label: "Audit", audit: true },
+  { href: "/console/settings", label: "Settings", audit: false },
+];
 
 export default async function ConsoleShell({ children }: { children: React.ReactNode }) {
   const { cfg, operator } = await requireOperatorPage("/console/clients");
@@ -23,7 +28,7 @@ export default async function ConsoleShell({ children }: { children: React.React
           </div>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Console">
-          {NAV.map((n) => (
+          {NAV.filter((n) => !n.audit || canReadAudit(operator.claims.role)).map((n) => (
             <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm font-medium text-[#f0f4f8] hover:bg-[#1c2535]">
               {n.label}
             </Link>

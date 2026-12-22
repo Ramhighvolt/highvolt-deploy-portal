@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { passwordLogin } from "@/lib/console/auth-flow";
-import { configOrNotFound, problem, readJsonBody } from "@/lib/console/handler";
+import { configOrNotFound, limitSignIn, problem, readJsonBody } from "@/lib/console/handler";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const cfg = configOrNotFound();
   if (cfg instanceof NextResponse) return cfg;
+  const limited = limitSignIn(request);
+  if (limited) return limited;
   const parsed = await readJsonBody(request);
   if (!parsed.ok) return parsed.response;
   const r = await passwordLogin(fetch, cfg, parsed.body.email, parsed.body.password);

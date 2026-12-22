@@ -1,6 +1,8 @@
 export type ConsoleConfig = {
   loginUrl: string;
   commerceUrl: string;
+  /** The Audit Service; null until configured, and then the Audit pages say so instead of failing. */
+  auditUrl: string | null;
   /** The product whose clients this Console shows (the Commerce app id). */
   appId: string;
   /** The Login app id operators sign in to: its own app, never "platform" (which service accounts use). */
@@ -41,6 +43,7 @@ export function loadConsoleConfig(env: Env = process.env): ConsoleConfig {
   return {
     loginUrl: serviceUrl("CONSOLE_LOGIN_URL", env.CONSOLE_LOGIN_URL),
     commerceUrl: serviceUrl("CONSOLE_COMMERCE_URL", env.CONSOLE_COMMERCE_URL),
+    auditUrl: env.CONSOLE_AUDIT_URL && env.CONSOLE_AUDIT_URL.trim() ? serviceUrl("CONSOLE_AUDIT_URL", env.CONSOLE_AUDIT_URL) : null,
     appId,
     platformAppId,
     secureCookies: env.NODE_ENV === "production" || env.CONSOLE_SECURE_COOKIES === "true",

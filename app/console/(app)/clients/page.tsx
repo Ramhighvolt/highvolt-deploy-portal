@@ -105,7 +105,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                   result.rows.map((c) => (
                     <tr key={c.orgId} className="border-b border-[#1c2535] last:border-0">
                       <td className="px-4 py-3">
-                        <p className="font-medium text-[#f0f4f8]">{c.displayName}</p>
+                        <Link href={`/console/clients/${c.orgId}`} className="font-medium text-[#f0f4f8] hover:text-[#60a5fa] hover:underline">
+                          {c.displayName}
+                        </Link>
                         <p className="font-mono text-xs text-[#8b9bb4]">{c.orgId}</p>
                       </td>
                       <td className="px-4 py-3">

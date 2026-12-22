@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Step = "credentials" | "verify" | "enroll" | "confirm" | "recovery-codes";
 
@@ -33,9 +33,27 @@ export default function LoginForm() {
   const [useRecovery, setUseRecovery] = useState(false);
   const [secret, setSecret] = useState("");
   const [uri, setUri] = useState("");
+  const [qr, setQr] = useState("");
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // The QR code is drawn here in the browser from the key the platform just issued; the key is never sent anywhere else.
+  useEffect(() => {
+    let live = true;
+    if (!uri) return;
+    import("qrcode")
+      .then((m) => m.toDataURL(uri, { margin: 1, width: 192, errorCorrectionLevel: "M" }))
+      .then((url) => {
+        if (live) setQr(url);
+      })
+      .catch(() => {
+        if (live) setQr("");
+      });
+    return () => {
+      live = false;
+    };
+  }, [uri]);
 
   const fail = (data: Record<string, unknown>) => setError(typeof data.error === "string" ? data.error : "Something went wrong.");
 
@@ -154,7 +172,10 @@ export default function LoginForm() {
 
       {step === "enroll" ? (
         <div className="space-y-3 text-sm text-[#c5d0e0]">
-          <p>Set up an authenticator app (Microsoft Authenticator, Google Authenticator, 1Password…). Add this key manually:</p>
+          <p>Set up an authenticator app (Microsoft Authenticator, Google Authenticator, 1Password…). Scan this code, or add the key manually:</p>
+          {qr && uri ? (
+            <img src={qr} alt="Authenticator setup code" width={192} height={192} className="mx-auto rounded-lg bg-white p-1" />
+          ) : null}
           <code className="block break-all rounded-lg border border-[#2a3548] bg-[#0f1623] px-3 py-2 font-mono text-xs text-[#f0f4f8]" data-testid="totp-secret">
             {secret}
           </code>

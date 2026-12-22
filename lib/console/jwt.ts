@@ -31,6 +31,20 @@ export function canWrite(role: string): boolean {
   return WRITER_ROLES.has(role);
 }
 
+/** Billing may grant or adjust credits but may not switch modules; owners and admins may do both. */
+const CREDIT_ROLES = new Set(["platform_owner", "platform_admin", "billing"]);
+
+export function canAdjustCredits(role: string): boolean {
+  return CREDIT_ROLES.has(role);
+}
+
+/** Roles allowed to read the audit trail (the Audit Service applies its own check as well). */
+const AUDIT_ROLES = new Set(["platform_owner", "platform_admin", "auditor", "support"]);
+
+export function canReadAudit(role: string): boolean {
+  return AUDIT_ROLES.has(role);
+}
+
 /** True when the token is missing, unreadable, or expires within {@code skewSeconds}. */
 export function needsRefresh(claims: OperatorClaims | null, nowSeconds: number, skewSeconds = 30): boolean {
   return !claims || claims.exp - skewSeconds <= nowSeconds;
