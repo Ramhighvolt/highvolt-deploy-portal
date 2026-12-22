@@ -25,6 +25,7 @@ const navItems: {
   { id: "automation", label: "Automation", icon: AutomationIcon },
   { id: "bookings", label: "Bookings", icon: BookingsIcon },
   { id: "partners", label: "Partners", icon: PartnersIcon },
+  { id: "enquiries", label: "Enquiries", icon: BookingsIcon },
   { id: "settings", label: "Settings", icon: SettingsIcon },
 ];
 

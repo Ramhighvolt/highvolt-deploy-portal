@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import BookingsSection from "./BookingsSection";
 import PartnersSection from "./PartnersSection";
+import EnquiriesSection from "./EnquiriesSection";
 import AutomationSection from "./automation/AutomationSection";
 import ClaritySection from "./ClaritySection";
 import GithubReposSection from "./GithubReposSection";
@@ -161,6 +162,7 @@ export default function DashboardClient({ userEmail }: { userEmail: string }) {
             {activeSection === "automation" && <AutomationSection />}
             {activeSection === "bookings" && <BookingsSection />}
             {activeSection === "partners" && <PartnersSection />}
+            {activeSection === "enquiries" && <EnquiriesSection />}
             {activeSection === "settings" && <SettingsSection />}
           </div>
         </main>
